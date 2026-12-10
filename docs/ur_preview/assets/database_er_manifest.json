@@ -1,0 +1,215 @@
+{
+  "title": "实验室管理系统数据库 ER 图",
+  "figure_count": 13,
+  "table_count": 45,
+  "field_count": 691,
+  "figures": [
+    {
+      "id": "00_overview",
+      "title": "45 表关系总览",
+      "description": "按业务分组展示全部表名及主要关联；字段明细见后续 12 张图。",
+      "tables": [
+        "sys_department",
+        "sys_person_roster",
+        "sys_user",
+        "sys_role",
+        "sys_permission",
+        "sys_menu",
+        "sys_user_role",
+        "sys_role_permission",
+        "sys_role_menu",
+        "sys_user_data_scope",
+        "business_policy",
+        "lab",
+        "lab_maintenance_window",
+        "biz_document",
+        "approval_task",
+        "document_event",
+        "user_booking_restriction",
+        "class_period",
+        "lab_booking_series",
+        "lab_booking",
+        "lab_slot",
+        "sys_operation_log",
+        "material",
+        "stock_location",
+        "fixed_asset",
+        "stock_location_admin",
+        "stock_location_responsible_history",
+        "stock_balance",
+        "material_booking_plan",
+        "material_booking_plan_line",
+        "material_assistant_grant",
+        "material_claim",
+        "material_claim_segment",
+        "material_claim_line",
+        "material_claim_allocation",
+        "material_reservation",
+        "material_document",
+        "material_document_line",
+        "material_settlement",
+        "stock_movement",
+        "material_notification",
+        "purchase_analysis_run",
+        "purchase_list",
+        "purchase_list_line",
+        "purchase_recommendation"
+      ],
+      "field_count": 0,
+      "png": "database_er_00_overview.png"
+    },
+    {
+      "id": "01_organization",
+      "title": "组织、名单与用户属性图",
+      "description": "组织树、预录身份名单与登录账号的归属关系。",
+      "tables": [
+        "sys_department",
+        "sys_person_roster",
+        "sys_user"
+      ],
+      "field_count": 41,
+      "png": "database_er_01_organization.png"
+    },
+    {
+      "id": "02_rbac",
+      "title": "角色、权限、菜单与数据范围属性图",
+      "description": "角色权限集合、动态菜单及管理员数据范围授权。",
+      "tables": [
+        "sys_role",
+        "sys_permission",
+        "sys_menu",
+        "sys_user_role",
+        "sys_role_permission",
+        "sys_role_menu",
+        "sys_user_data_scope"
+      ],
+      "field_count": 76,
+      "png": "database_er_02_rbac.png"
+    },
+    {
+      "id": "03_space",
+      "title": "场地与维修窗口属性图",
+      "description": "场地主档、每日开放规则及不可预约的维修时段。",
+      "tables": [
+        "lab",
+        "lab_maintenance_window"
+      ],
+      "field_count": 26,
+      "png": "database_er_03_space.png"
+    },
+    {
+      "id": "04_document",
+      "title": "共享单据、审批、策略与日志属性图",
+      "description": "统一单据身份、审批待办、过程事件、业务策略与操作审计。",
+      "tables": [
+        "business_policy",
+        "biz_document",
+        "approval_task",
+        "document_event",
+        "sys_operation_log"
+      ],
+      "field_count": 83,
+      "png": "database_er_04_document.png"
+    },
+    {
+      "id": "05_booking",
+      "title": "场地预约属性图",
+      "description": "预约资格限制、节次、周期规则、单次预约与场地占用。",
+      "tables": [
+        "user_booking_restriction",
+        "class_period",
+        "lab_booking_series",
+        "lab_booking",
+        "lab_slot"
+      ],
+      "field_count": 88,
+      "png": "database_er_05_booking.png"
+    },
+    {
+      "id": "06_material_location",
+      "title": "物料、固定资产与库位属性图",
+      "description": "统一物料档案、单台资产、库位负责人及其变动历史。",
+      "tables": [
+        "material",
+        "fixed_asset",
+        "stock_location",
+        "stock_location_admin",
+        "stock_location_responsible_history"
+      ],
+      "field_count": 60,
+      "png": "database_er_06_material_location.png"
+    },
+    {
+      "id": "07_stock_plan",
+      "title": "库存余额与预设方案属性图",
+      "description": "耗材库位余额、乐观锁及教师个人物料预设方案。",
+      "tables": [
+        "stock_balance",
+        "material_booking_plan",
+        "material_booking_plan_line"
+      ],
+      "field_count": 32,
+      "png": "database_er_07_stock_plan.png"
+    },
+    {
+      "id": "08_claim_main",
+      "title": "助理授权与物料申领主档属性图",
+      "description": "教师限时助理授权、ROOT/CHILD 申领结构及审核关闭信息。",
+      "tables": [
+        "material_assistant_grant",
+        "material_claim"
+      ],
+      "field_count": 49,
+      "png": "database_er_08_claim_main.png"
+    },
+    {
+      "id": "09_claim_detail",
+      "title": "申领节次、明细、分配与预占属性图",
+      "description": "申领版本、非连续节次段、计划库位分配及分时段预占。",
+      "tables": [
+        "material_claim_segment",
+        "material_claim_line",
+        "material_claim_allocation",
+        "material_reservation"
+      ],
+      "field_count": 59,
+      "png": "database_er_09_claim_detail.png"
+    },
+    {
+      "id": "10_stock_business",
+      "title": "库存单据、核销、流水与通知属性图",
+      "description": "库存业务主行、来源关系、核销明细、不可变流水及业务通知。",
+      "tables": [
+        "material_document",
+        "material_document_line",
+        "material_settlement",
+        "stock_movement",
+        "material_notification"
+      ],
+      "field_count": 99,
+      "png": "database_er_10_stock_business.png"
+    },
+    {
+      "id": "11_purchase_analysis",
+      "title": "进货推荐分析属性图",
+      "description": "推荐分析批次、耗材计算快照及推荐处理结果。",
+      "tables": [
+        "purchase_analysis_run",
+        "purchase_recommendation"
+      ],
+      "field_count": 49,
+      "png": "database_er_11_purchase_analysis.png"
+    },
+    {
+      "id": "12_purchase_list",
+      "title": "共享进货清单属性图",
+      "description": "全校共享进货计划、物料行、来源及归档控制。",
+      "tables": [
+        "purchase_list",
+        "purchase_list_line"
+      ],
+      "field_count": 29,
+      "png": "database_er_12_purchase_list.png"
+    }
+  ]
+}

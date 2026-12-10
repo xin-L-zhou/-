@@ -1,6 +1,6 @@
 # 现状快照（CURRENT）
 
-最后更新：2026-11-23。记录 `new_system` 当前可运行状态，供后续维护会话快速接续。
+最后更新：2026-12-10。记录 `new_system` 当前可运行状态，供后续维护会话快速接续；2026-12-10 已统一现行文档口径，并核对服务器运行后端、前端与 45 表数据库。
 
 ## 2026-11-23 进货清单增量
 
@@ -38,10 +38,10 @@
 ## 数据库
 
 - 开发库：`new_system`；测试库：`new_system_test`。
-- 全新初始化只使用 [sql/new_system_baseline.sql](sql/new_system_baseline.sql)，终态 **40 张表**（原基础 22 + 物料 18）。
-- 已是 22 表的旧 `new_system/new_system_test` 依次执行 [sql/item_material.sql](sql/item_material.sql)、[sql/migrations/item_assistant_pickup.sql](sql/migrations/item_assistant_pickup.sql)、[sql/migrations/item_location_responsible_history.sql](sql/migrations/item_location_responsible_history.sql)、[sql/migrations/item_location_code_reuse.sql](sql/migrations/item_location_code_reuse.sql) 和 [sql/migrations/item_notification_events.sql](sql/migrations/item_notification_events.sql)；现有 39 表库先执行负责人历史迁移，现有 40 表旧结构库按需执行库位编码复用及通知事件迁移，不要重跑基线或旧 migrations。
-- 权限为 4001–4030，菜单为 4100/4101/4110/4111/4112/4113；ADMIN 22 项、TEACHER 12 项、STUDENT 3 项（`item:pickup:list`、`item:notification:list`、`item:notification:read`），OPS_ADMIN 无物料权限或菜单。OPS_ADMIN 仅保留 system 模块权限和 system% 菜单，不参与任何业务流程。
-- 两个库已执行学生代领、负责人变动历史、库位编码复用和通知事件迁移；测试库现为无业务冒烟数据的干净 40 表，开发库包含两条已恢复现场后留下的 A703 负责人变动审计记录，已删除 A000/A001 的活跃编码生成列均为 `NULL`。
+- 全新初始化只使用 [sql/new_system_baseline.sql](sql/new_system_baseline.sql)，终态 **45 张表**（基础 22 + 物料、固定资产与进货清单 23）。
+- 已是 22 表的旧 `new_system/new_system_test` 按 [sql/README.md](sql/README.md) 依次执行 `item_material.sql`、学生代领、负责人历史、库位编码复用、通知事件、耗材 SKU 清理、单据编号、申领库位拆分、申领节次段、父子业务链共享及进货清单迁移；其他旧库先核对前置表结构，不重跑基线或批量执行旧 migrations。
+- item 权限为 4001–4033；菜单为 4100/4101/4110/4111/4112/4113，进货清单动作菜单为 4114。ADMIN 25 项、TEACHER 12 项、STUDENT 3 项（`item:pickup:list`、`item:notification:list`、`item:notification:read`），OPS_ADMIN 无物料权限或菜单。OPS_ADMIN 仅保留 system 模块权限和 system% 菜单，不参与任何业务流程。
+- 截至 2026-11-23，开发与测试库均已完成进货清单迁移并达到 **45 表**；2026-12-10 服务器只读核对确认运行库同为 45 表且进货推荐与清单 4 表存在。下文 40 表及更早表数均为对应日期的历史验证记录。
 - 初始化边界见 [sql/README.md](sql/README.md)。禁止在 `lab_v0_1` 或 `lab_management` 执行本目录脚本。
 
 ## 运行环境
