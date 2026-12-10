@@ -47,7 +47,7 @@
 
 ## 数据库与实体（Final）
 
-- Schema 以 [docs/数据库设计.md](docs/数据库设计.md)（评审稿 v1.0）为准；建表脚本按模块放 `sql/`，RBAC 已定稿为 [sql/sys_rbac.sql](sql/sys_rbac.sql)（11 张表：部门、名单、用户、角色、权限、菜单、三组关联、数据范围、预约限制）。现行 `module` 仅保留 `space`、`booking`、`document` 等业务；space 使用单表 lab 场地模型，后续脚本按现行实施范围补充，已删除模块的设计不再作为开发依据。
+- Schema 以 [docs/数据库设计.md](docs/数据库设计.md)（评审稿 v1.1，现行 45 表）为准；建表脚本按模块放 `sql/`，RBAC 已定稿为 [sql/sys_rbac.sql](sql/sys_rbac.sql)（11 张表：部门、名单、用户、角色、权限、菜单、三组关联、数据范围、预约限制）。现行 `module` 包含 `space`、`booking`、`document`、`item`；space 使用单表 lab 场地模型，item 覆盖物料、固定资产、申领、库存、通知、进货推荐与共享清单。全新空库只执行 [sql/new_system_baseline.sql](sql/new_system_baseline.sql)，旧库升级按 [sql/README.md](sql/README.md) 逐个选择迁移，已删除模块的设计不再作为开发依据。
 - 主键统一雪花 ID：`BIGINT`（MyBatis-Plus `ASSIGN_ID`），接口序列化为字符串，避免 JavaScript 精度损失；关联字段同类型。初始数据使用固定小 ID（如角色 1-4、管理员 1），与雪花 ID 不冲突。
 - 公共字段：`id/create_time/update_time/deleted/create_user_id/update_user_id`；当前 `BaseEntity` 已覆盖前四项，后续接入数据库时补齐操作者字段。`version` 仅需并发控制的可变表使用，从 0 起条件更新递增。
 - 时间列 `DATETIME(3)` 存 UTC，列默认值 `UTC_TIMESTAMP(3)`；会话 `+00:00` 时 `ON UPDATE CURRENT_TIMESTAMP(3)` 即 UTC。

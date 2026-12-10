@@ -1,6 +1,6 @@
 import request from './request'
 
-/** 场地模块接口封装（前缀 /api/v1/space/spaces，契约见 docs/场地模块开发文档清单.md 3.2） */
+/** 场地模块接口封装（前缀 /api/v1/space/spaces，契约见 docs/场地模块开发文档清单.md 第 3 节） */
 
 export function pageSpaces(params) {
   return request.get('/space/spaces', { params })

@@ -1,7 +1,7 @@
 # RBAC 权限管理总设计方案
 
 > 定位：权限体系的总体设计文档，向下衔接三份既有文档——[权限清单.md](权限清单.md)（PRD 功能矩阵）、[数据库设计.md](数据库设计.md)（表结构评审稿）、[RBAC实施清单.md](RBAC实施清单.md)（权限/菜单/认证契约登记）。冲突时以数据库设计.md 为准，登记类细节以 RBAC实施清单.md 为准。
-> 版本：v1.0；整理日期：2026-10-15；状态：system 模块已落地并通过应用级验证；当前业务边界为 space、booking、document 及公共日志，其他已删除模块不再登记权限或菜单。
+> 版本：v1.1；整理日期：2026-12-10；状态：system、space、booking、document、item 均已落地；现行数据库为 45 表，item 包含物料、固定资产、申领、库存、通知、进货推荐与共享清单。
 
 ---
 
@@ -59,7 +59,7 @@
 
 ### 3.1 用户与角色分离
 
-- **用户类型（sys_user.user_type）**：STUDENT / TEACHER / ADMIN（OPS_ADMIN 账号 user_type 为 OPS_ADMIN）。登录方式统一账密（2026-10-20 起，短信验证码登录下线）；JWT 双 token：access 2 小时 + refresh 7 天。
+- **用户类型（sys_user.user_type）**：仅 STUDENT / TEACHER / ADMIN。OPS_ADMIN 是预置角色，不是第四种 user_type；`opsadmin` 账号的 user_type 为 ADMIN，且仅持有 OPS_ADMIN 角色。全部账号统一账密登录（短信验证码已下线）；JWT 双 token：access 2 小时 + refresh 7 天。
 - **角色（sys_role.role_code）**：权限集合。主身份角色由 user_type 派生；老师账号可经用户管理页叠加绑定 ADMIN 角色（一人多角色，2026-10-20 起）。预置角色仅为 ADMIN、TEACHER、STUDENT、OPS_ADMIN。
 - **活动角色（token 携带的生效身份视图）**：多角色用户登录后默认以主身份角色为活动角色，权限/菜单按活动角色装配；可经 POST /api/v1/auth/switch_role 在持有角色间切换（校验持有后重签双 token），前端右上角账户菜单提供切换入口。
 - 用户类型与角色正交但受控：角色只决定权限集合，user_type 决定主身份与默认活动角色。
@@ -68,10 +68,10 @@
 
 | 角色 | id | 定位 | 权限来源 | 创建方式 | 数据范围 |
 | --- | --- | --- | --- | --- | --- |
-| ADMIN | 1 | 设备处业务管理员 | system:log:list + 场地、预约等业务权限；2026-10-20 起系统管理整体划归 OPS_ADMIN，ADMIN 仅保留系统管理中的操作日志页且仅可见业务模块日志（module_code 不含 system/auth） | 用户管理页 createAdmin（绑固定角色）；老师账号可经用户管理页绑定/解绑 ADMIN 角色（system:user:bind_role，仅老师可绑，变更踢会话） | 受 sys_user_data_scope 约束，无行即零范围 |
-| TEACHER | 2 | 授课老师 | 场地查询、单次/周期预约及本人记录等业务权限 | 管理员预建账号并绑定主身份角色 | 本人 + 课程名单计算，不可登记范围行 |
-| STUDENT | 3 | 在校学生 | 场地查询、单次/周期预约及本人记录；另有本人被委派物料代领的只读权限，以及本人通知查询/已读权限 | 管理员预建账号并绑定主身份角色 | 仅本人数据、本人被委派数据及本人通知 |
-| OPS_ADMIN | 5 | 最高级运维管理员 | 仅绑定 system 模块权限和 system% 菜单；系统管理（用户/名单/组织/角色/数据范围/参数配置）自 2026-10-20 起为其专属；不参与场地、预约、物料等业务流程 | 仅 SQL 预置（sql/sys_ops_role.sql），页面不可创建；其权限绑定锁定不可页面调整（40900），其余 3 个预置角色的权限绑定可由运维管理员整集替换（system:role:assign） | 不受范围约束（面向系统配置与权限管理；实现层豁免见 SysScopeServiceImpl.isOpsAdmin） |
+| ADMIN | 1 | 业务管理员 | system:log:list（仅业务日志）+ space、booking、item 业务权限；物料写操作另受实际库位关系约束，进货功能另须全校 WRITE | 由 OPS_ADMIN 在人员管理中预建；老师可经 system:user:bind_role 叠加绑定/解绑 ADMIN，持有关系实时生效，失效活动角色回退主身份 | 受 sys_user_data_scope 约束，无行即零范围 |
+| TEACHER | 2 | 授课老师 | 场地查询与单次/周期预约；本人物料申领、方案、逾期、通知、助理授权与代领委派 | 由 OPS_ADMIN 预建账号并绑定主身份角色 | 本人及本人业务数据，不可登记管理员范围行 |
+| STUDENT | 3 | 在校学生 | 场地与预约结果只读；本人被委派物料代领只读；本人通知查询/已读 | 由 OPS_ADMIN 预建账号并绑定主身份角色 | 仅本人、本人被委派数据及本人通知 |
+| OPS_ADMIN | 5 | 最高级运维管理员 | 仅 system 模块权限和 system% 菜单；不参与场地、预约、物料、进货等业务流程 | 仅 SQL 预置（sql/sys_ops_role.sql），页面不可创建；其权限绑定锁定不可页面调整（40900），其余 3 个预置角色可由 OPS_ADMIN 整集替换权限 | 不受数据范围约束；该豁免不授予任何业务权限 |
 
 层级关系：OPS_ADMIN 为最高级运维角色，普通 ADMIN 无法通过任何页面操作创建或提升账号为 OPS_ADMIN；2026-10-20 起系统管理功能整体归 OPS_ADMIN 专属，形成新权限层级（OPS_ADMIN 管系统、ADMIN 管业务），ADMIN 仅保留操作日志页（仅业务模块日志）。角色固定 ID 的历史空号不复用。
 
@@ -81,10 +81,11 @@
 
 | module_code | 模块 | ID 段 | 状态 |
 | --- | --- | --- | --- |
-| system | 身份、组织、权限、日志、策略 | 1–999 | 已出 SQL 并落地 |
-| space | 场地台账、开放窗口、维修时段 | 1000–1999 | 当前保留 |
-| booking | 场地单次/周期预约、使用台账 | 3000–3999 | 当前保留 |
-| document | 共享单据、审批与事件 | 随公共支撑脚本登记 | 当前保留 |
+| system | 身份、组织、权限、日志、策略 | 1–999 | 已落地 |
+| space | 场地台账、开放窗口、维修时段 | 1000–1999 | 已落地 |
+| booking | 场地单次/周期预约、使用台账 | 3000–3999 | 已落地 |
+| item | 物料、固定资产、申领、库存、通知、进货清单 | 4000–4999 | 已落地，权限 4001–4033 |
+| document | 共享单据、审批与事件 | 随公共支撑脚本登记 | 已落地 |
 
 ### 3.4 菜单与动态路由
 
@@ -140,7 +141,7 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| 适用对象 | 仅 ADMIN 类型用户；学生/老师范围由本人 + 课程名单计算，不可登记范围行 |
+| 适用对象 | 仅 ADMIN 类型用户；学生/老师按本人及业务归属隔离，不可登记管理员范围行。当前 45 表未接入课程名单模型 |
 | scope_type | ALL / DEPARTMENT（一期）；CAMPUS / BUILDING / LAB 为预留类型，不开放 |
 | access_mode | READ / WRITE；WRITE 蕴含 READ |
 | 存储 | 唯一键 (user_id, scope_type, access_mode, scope_target_id)，scope_target_id 为生成列归一（ALL 行目标为 NULL 也可去重）；同目标 READ/WRITE 可各存一行，升降级=增删行 |
@@ -168,8 +169,8 @@ OPS_ADMIN 仅绑定 system 模块权限，不登记、也不需要范围行：`S
 ## 六、场地与预约权限边界
 
 - 场地读接口按 `space:space:list / read` 校验；场地写操作按 `space:space:create / update / delete` 校验，并进一步检查管理员数据范围。
-- 学生、老师通过 `booking:lab:create / list / cancel` 提交、查看和取消本人单次或周期预约；详情、取消、签到和签退必须再校验单据归属。
-- ADMIN 通过 `booking:lab:approve` 执行唯一一级审批；批准时在事务内重验场地状态、维修窗口、开放窗口和占用冲突。
+- 老师通过 `booking:lab:create / list / cancel` 提交、查看和取消本人单次或周期预约；学生仅通过只读接口查看场地、占用和审批结果，不能创建或取消预约。
+- ADMIN 通过 `booking:lab:approve` 执行唯一一级审批，并执行开门签到与结束清点；批准前在事务内重验场地状态、维修窗口、开放窗口和占用冲突，且不能审批本人提交的预约。
 - 预约单据、审批和事件使用共享单据关联；业务状态由所属预约表维护，过程事件与操作日志只追加，不因驳回或取消删除历史。
 
 ### 6.1 物料助理与学生代领边界
@@ -240,7 +241,7 @@ OPS_ADMIN 仅绑定 system 模块权限，不登记、也不需要范围行：`S
 
 RBAC 核心 11 表（sql/sys_rbac.sql）：sys_department、sys_person_roster、sys_user、sys_role、sys_permission、sys_menu、sys_role_permission、sys_role_menu、sys_user_role、sys_user_data_scope、user_booking_restriction。
 
-公共支撑表包括 sys_operation_log、business_policy；业务表仅保留场地、单次/周期预约、节次与占用、使用记录，以及 biz_document、approval_task、document_event 等共享单据表。
+公共支撑表包括 sys_operation_log、business_policy；当前 45 表还包含场地与维修、单次/周期预约、节次与占用、biz_document/approval_task/document_event，以及物料、固定资产、库位、申领、预占、库存单据、核销、流水、通知、进货推荐与共享清单。完整清单以 [数据库现状梳理与检查表](数据库现状梳理与检查表.md) 和 `sql/new_system_baseline.sql` 为准。
 
 关键约束：关系表组合唯一（不靠 `(业务键, deleted)` 解决重复创建）；可空目标去重用生成列归一；外键默认 RESTRICT；审计字段 create_user_id/update_user_id 不建外键防循环依赖。
 
@@ -269,7 +270,9 @@ RBAC 核心 11 表（sql/sys_rbac.sql）：sys_department、sys_person_roster、
 | 一人多角色与活动角色切换 | ✅ 已落地并验证（2026-10-20）：老师可绑定 ADMIN，默认主身份登录；2026-10-21 起 switch_role 校验持有后重签双 token（JWT 融合版） |
 | 敏感端点二级认证强制执行（checkSafe + 40101 + 前端确认弹窗重试） | ✅ 已落地并验证（策略发布等敏感端点接入） |
 | 场地模块（单表场地、开放窗口、维修时段） | ✅ 当前保留；场地主档状态与预约占用分离 |
-| 场地预约（单次/周期、12 节次、跳选拆分、一级审批、签到签退/取消） | ✅ 当前保留；提交与批准统一校验维修和占用冲突 |
+| 场地预约（单次/周期、12 节次、跳选拆分、一级审批、签到清点/取消） | 已落地；仅老师发起，学生只读；提交与批准统一校验维修和占用冲突 |
+| 物料与固定资产（申领、预占、出入库、移动、核销、助理代领和通知） | 已落地；按 ROOT/CHILD 和实际库位处理，权限与业务资格分离 |
+| 进货推荐与共享清单 | 已落地；2026-11-23 增至 45 表；仅耗材自动推荐，清单编辑不改变实际库存 |
 | 共享单据与操作日志 | ✅ 当前保留；用于业务过程关联和只追加审计 |
 | 自定义角色、字段级权限、SSO/人脸识别 | ⬜ 一期不做（二期预留 SSO） |
 

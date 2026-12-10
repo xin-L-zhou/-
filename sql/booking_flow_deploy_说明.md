@@ -1,5 +1,7 @@
 # 场地预约「权级流程」数据库部署说明
 
+> 当前使用边界（2026-12-10）：本文仅作为旧库升级时执行 `migrations/booking_flow_deploy.sql` 的配套说明，不是全新建库流程。现行全新空库只执行 `sql/new_system_baseline.sql`，终态 45 表；旧库须先按 `sql/README.md` 核对前置结构，禁止批量执行 migrations。
+
 - 对应脚本：`sql/migrations/booking_flow_deploy.sql`（幂等，可重复执行）
 - 版本日期：2026-10-17
 - 适用环境：dev、test 各自独立数据库，分别执行一次
